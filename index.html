@@ -100,6 +100,7 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;
 <div id="done" class="hide"></div>
 </div>
 <div id="v-track" class="hide"><section><h2>متابعة حجزك</h2><label for="tc">أدخل كود الحجز</label><input type="text" id="tc" dir="ltr" placeholder="RB-XXXXXXXX"><button class="btn" id="tgo">عرض حالة الحجز</button></section><div id="tres"></div></div>
+<div id="v-support" class="hide"></div>
 <div id="v-admin" class="hide"></div>
 <div id="v-help" class="hide"></div>
 </main>
@@ -203,10 +204,17 @@ SB.storage.from("proofs").upload(path,fl).then(function(u){if(u.error){$("tres")
 return SB.rpc("attach_proof",{p_code:b.code,p_path:path,p_name:fl.name}).then(showT)})}})}
 $("tgo").onclick=showT;
 function mm(){$("v-help").innerHTML='<section><h2>تعليمات الحجز</h2><ol><li>اختر صفتك ثم القاعة والتاريخ، وحدد الوقت (بنظام نصف الساعة).</li><li>أقصى مدة للحجز الواحد '+dur(S.maxH*60)+'.</li><li>تحصل على كود حجز، احتفظ به لمتابعة حالتك ورفع الإثبات والتواصل مع الدعم.</li><li>الحجز برسوم: اطبع إذن الدفع، وسدد الرسوم في مركز الخدمات الفنية والمعملية، ثم ارفع الإيصال.</li><li>خلال 48 ساعة من الحجز لازم ترفع الإثبات، وإلا يُلغى الحجز تلقائياً.</li><li>يراجع مركز الخدمات الفنية والمعملية الحجوزات برسوم، ويراجع أمين الكلية الحجوزات المجانية. وفي حالة الرفض يظهر لك السبب عند المتابعة.</li></ol><h3>فئات الحجز المجاني</h3><p>عضو هيئة التدريس، عضو الهيئة المعاونة، الأسر الطلابية، الأقسام والبرامج العلمية (مناقشات مشاريع التخرج وما شابهها)، إدارة الكلية ووحداتها ومراكزها. المطلوب: ما يثبت الصفة.</p><h3>فئات الحجز برسوم</h3><p>طلاب الدراسات العليا، الجهات الخارجية، وأي جهة أخرى.</p></section>'}
-function tab(t){S.tab=t;["book","track","admin","help"].forEach(function(k){$("v-"+k).className=k==t?"":"hide"});
-$("tabs").innerHTML=[["book","حجز قاعة"],["track","متابعة حجزي"],["admin","الإدارة"],["help","التعليمات"]].map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]==t?'on':'')+'">'+x[1]+'</button>'}).join("");
-if(t=="admin")S.role?rl():adm();if(t=="help")mm();if(t=="book")ld()}
+function tab(t){S.tab=t;["book","track","support","admin","help"].forEach(function(k){$("v-"+k).className=k==t?"":"hide"});
+$("tabs").innerHTML=[["book","حجز قاعة"],["track","متابعة حجزي"],["support","الدعم"],["admin","الإدارة"],["help","التعليمات"]].map(function(x){return '<button data-t="'+x[0]+'" class="'+(x[0]==t?'on':'')+'">'+x[1]+'</button>'}).join("");
+if(t=="admin")S.role?rl():adm();if(t=="help")mm();if(t=="support")sup();if(t=="book")ld()}
 $("tabs").onclick=function(e){var b=e.target.closest("button");if(b)tab(b.dataset.t)};
+function sup(){var el=$("v-support");
+el.innerHTML='<section><h2>الدعم والاستفسارات</h2><p class="hint">عندك سؤال أو مشكلة؟ اكتب استفسارك وسيرد عليك العميد أو مركز الخدمات أو أمين الكلية، وهتاخد كود تتابع به الرد.</p><label>الاسم</label><input type="text" id="sn"><label>رقم الموبايل</label><input type="tel" id="sp" dir="ltr"><label>استفسارك</label><textarea id="sm" rows="4"></textarea><button class="btn" id="ss">إرسال الاستفسار</button><div id="sr"></div></section><section><h2>متابعة الرد على استفسارك</h2><label>كود الاستفسار</label><input type="text" id="qc" dir="ltr" placeholder="IQ-XXXXXXXX"><button class="btn" id="qg">عرض الرد</button><div id="qr"></div></section>';
+$("ss").onclick=function(){$("ss").disabled=true;SB.rpc("send_public_inquiry",{p_name:$("sn").value,p_phone:$("sp").value.replace(/\s/g,""),p_msg:$("sm").value}).then(function(r){$("ss").disabled=false;
+if(r.error){$("sr").innerHTML='<div class="msg e">'+E(r.error.message)+'</div>';return}
+$("qc").value=r.data;$("sm").value="";$("sr").innerHTML='<div class="msg o">تم إرسال استفسارك. احتفظ بهذا الكود لمتابعة الرد:</div><div class="code">'+E(r.data)+'</div>'})};
+$("qg").onclick=function(){SB.rpc("get_public_inquiry",{p_code:$("qc").value}).then(function(r){var q=r.data;
+$("qr").innerHTML=!q?'<div class="msg e">لا يوجد استفسار بهذا الكود.</div>':'<div class="card"><b>'+E(q.code)+'</b><div class="msg" style="background:var(--bg)">'+E(q.message)+'</div>'+(q.reply?'<div class="msg o">الرد ('+(ROLE[q.replied_by]||"")+'): '+E(q.reply)+'</div>':'<div class="msg w">بانتظار الرد، حاول مرة أخرى لاحقاً.</div>')+'</div>'})}}
 function lr(uid){return SB.from("staff").select("role").eq("user_id",uid).maybeSingle().then(function(r){S.role=r.data?r.data.role:null})}
 function rl(){SB.rpc("sweep").then(function(){return Promise.all([SB.from("bookings").select("*").order("created_at",{ascending:false}),SB.from("inquiries").select("*").order("id",{ascending:false})])}).then(function(rs){B=(rs[0].data||[]).map(M);Q=rs[1].data||[];adm()})}
 function canOk(b){return(b.st=="w"||b.st=="r")&&(b.amt>0?S.role=="center":(S.role=="secretary"||S.role=="dean"))}
@@ -235,7 +243,7 @@ if(canOk(b))a+='<button class="btn s" data-do="ok" data-id="'+b.code+'"'+(ok2?''
 if(b.st=="w"||b.st=="r"||(b.st=="ok"&&!b.amt))a+='<button class="btn s d" data-do="x" data-id="'+b.code+'">رفض</button>';
 if(S.role=="dean")a+='<button class="btn s g" data-do="del" data-id="'+b.code+'">حذف نهائي</button>';
 return '<div class="card">'+bcard(b,1)+(b.st=="w"?'<div class="hint">المتبقي: '+cd(b)+'</div>':'')+pv(b)+(a?'<div class="act">'+a+'</div>':'')+(canOk(b)&&!ok2?'<div class="msg w">'+(b.proof?"افتح الإثبات المرفوع وراجعه أولاً لتفعيل زر التأكيد.":"لا يمكن التأكيد قبل رفع الإثبات.")+'</div>':'')+(S.role=="dean"&&b.amt&&(b.st=="w"||b.st=="r")?'<div class="hint">تأكيد الحجوزات برسوم من مركز الخدمات، وللعميد الرفض فقط.</div>':'')+'</div>'}).join(""):'<div class="msg w">لا توجد حجوزات بهذه الحالة.</div>')}
-function inq(){return '<section><h2>استفسارات أصحاب الحجوزات</h2>'+(Q.length?Q.map(function(q){return '<div class="card"><div class="top"><b>'+q.booking_code+'</b><span class="bd '+(q.reply?'ok':'w')+'">'+(q.reply?"تم الرد":"بانتظار الرد")+'</span></div><div class="msg" style="background:var(--bg)">'+E(q.message)+'</div>'+(q.reply?'<div class="msg o">الرد ('+(ROLE[q.replied_by]||"")+'): '+E(q.reply)+'</div>':'<textarea id="rp'+q.id+'" rows="2" placeholder="اكتب الرد"></textarea><div class="act"><button class="btn s" data-do="rep" data-id="'+q.id+'">إرسال الرد</button></div>')+'</div>'}).join(""):'<div class="msg w">لا توجد استفسارات.</div>')+'</section>'}
+function inq(){return '<section><h2>استفسارات أصحاب الحجوزات</h2>'+(Q.length?Q.map(function(q){return '<div class="card"><div class="top"><b>'+(q.code||q.booking_code)+'</b><span class="bd '+(q.reply?'ok':'w')+'">'+(q.reply?"تم الرد":"بانتظار الرد")+'</span></div>'+(q.sender_name?'<div class="hint">استفسار عام من: '+E(q.sender_name)+' - '+E(q.sender_phone)+'</div>':'')+'<div class="msg" style="background:var(--bg)">'+E(q.message)+'</div>'+(q.reply?'<div class="msg o">الرد ('+(ROLE[q.replied_by]||"")+'): '+E(q.reply)+'</div>':'<textarea id="rp'+q.id+'" rows="2" placeholder="اكتب الرد"></textarea><div class="act"><button class="btn s" data-do="rep" data-id="'+q.id+'">إرسال الرد</button></div>')+'</div>'}).join(""):'<div class="msg w">لا توجد استفسارات.</div>')+'</section>'}
 function rpt(){
 var d0=S.rd||iso(today),st=new Date(d0+"T00:00"),s0,e0;
 if(S.rp=="day"){s0=d0;e0=iso(new Date(st.getTime()+864e5))}else if(S.rp=="week"){s0=d0;e0=iso(new Date(st.getTime()+7*864e5))}else{s0=iso(new Date(st.getFullYear(),st.getMonth(),1));e0=iso(new Date(st.getFullYear(),st.getMonth()+1,1))}
